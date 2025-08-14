@@ -118,8 +118,11 @@ export function VideoPlayer({ video }: { video: Video }) {
   }, [video.id]);
   
   useEffect(() => {
-    handleSubtitleChange(selectedSubtitle);
-  }, [generatedSubtitles]);
+    const handleSubtitleChangeCallback = () => {
+      handleSubtitleChange(selectedSubtitle);
+    };
+    handleSubtitleChangeCallback();
+  }, [generatedSubtitles, selectedSubtitle]);
 
 
   useEffect(() => {
