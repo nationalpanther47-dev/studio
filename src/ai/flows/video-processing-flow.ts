@@ -4,26 +4,10 @@
  * @fileoverview A Genkit flow for processing videos to generate subtitles or dubbed audio.
  *
  * - processVideo - A function that handles video processing based on user requests.
- * - VideoProcessInput - The input type for the processVideo function.
- * - VideoProcessOutput - The return type for the processVideo function.
  */
 
 import {ai} from '@/ai/genkit';
-import {z} from 'genkit';
-import {generate} from 'genkit';
-
-export const VideoProcessInputSchema = z.object({
-  videoUrl: z.string().url().describe('The URL of the video to process.'),
-  language: z.string().describe('The target language for the output (e.g., "Hindi").'),
-  type: z.enum(['subtitles', 'audio']).describe('The type of processing to perform.'),
-});
-export type VideoProcessInput = z.infer<typeof VideoProcessInputSchema>;
-
-export const VideoProcessOutputSchema = z.object({
-  url: z.string().describe('The data URI of the generated subtitle (VTT) or audio (WAV) file.'),
-  format: z.enum(['vtt', 'wav']).describe('The format of the output data.'),
-});
-export type VideoProcessOutput = z.infer<typeof VideoProcessOutputSchema>;
+import { VideoProcessInput, VideoProcessInputSchema, VideoProcessOutput, VideoProcessOutputSchema } from '../schemas/video-processing';
 
 export async function processVideo(input: VideoProcessInput): Promise<VideoProcessOutput> {
   return await videoProcessingFlow(input);

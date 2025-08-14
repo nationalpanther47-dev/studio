@@ -12,7 +12,8 @@ import {
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Loader2 } from 'lucide-react';
-import { processVideo, VideoProcessInput } from '@/ai/flows/video-processing-flow';
+import { processVideo } from '@/ai/flows/video-processing-flow';
+import { VideoProcessInput } from '@/ai/schemas/video-processing';
 import { Alert, AlertDescription, AlertTitle } from './ui/alert';
 
 type GenerateDialogProps = {
