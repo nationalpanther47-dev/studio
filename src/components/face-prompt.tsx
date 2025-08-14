@@ -4,7 +4,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import { UserScan, Loader2 } from 'lucide-react';
+import { UserIcon, Loader2 } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from './ui/alert';
 
 type FacePromptProps = {
@@ -57,7 +57,7 @@ export function FacePrompt({ onSuccess }: FacePromptProps) {
       <Card className="bg-secondary border-primary/20">
         <CardHeader className="text-center">
           <div className="mx-auto bg-primary/10 p-3 rounded-full w-fit mb-2">
-            <UserScan className="w-8 h-8 text-primary" />
+            <UserIcon className="w-8 h-8 text-primary" />
           </div>
           <CardTitle className="text-2xl">Face Authentication</CardTitle>
           <CardDescription>
