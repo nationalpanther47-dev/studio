@@ -1,9 +1,14 @@
+
+'use client';
+
 import { getVideoById, videos } from '@/lib/videos';
 import { VideoPlayer } from '@/components/video-player';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { PasswordPrompt } from '@/components/password-prompt';
 
 type PlayerPageProps = {
   params: {
@@ -11,18 +16,35 @@ type PlayerPageProps = {
   };
 };
 
-export async function generateStaticParams() {
-  return videos.map((video) => ({
-    id: video.id,
-  }));
-}
 
 export default function PlayerPage({ params }: PlayerPageProps) {
-  const video = getVideoById(params.id);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [error, setError] = useState<string | undefined>();
+  const [video, setVideo] = useState(getVideoById(params.id));
+
+  useEffect(() => {
+    // This logic runs on the client, so we don't expose password in the initial server render
+    const videoData = getVideoById(params.id);
+    setVideo(videoData);
+    if (!videoData?.password) {
+      setIsAuthenticated(true);
+    }
+  }, [params.id]);
+
 
   if (!video) {
-    notFound();
+    // Let the effect run once to find the video
+    return null;
   }
+  
+  const handlePasswordSubmit = (password: string) => {
+    if (password === video.password) {
+      setIsAuthenticated(true);
+      setError(undefined);
+    } else {
+      setError('The password you entered is incorrect. Please try again.');
+    }
+  };
 
   return (
     <div className="relative h-screen w-screen bg-black flex flex-col items-center justify-center overflow-hidden">
@@ -31,7 +53,12 @@ export default function PlayerPage({ params }: PlayerPageProps) {
           <ArrowLeft />
         </Button>
       </Link>
-      <VideoPlayer video={video} />
+      
+      {isAuthenticated ? (
+        <VideoPlayer video={video} />
+      ) : (
+        <PasswordPrompt onSubmit={handlePasswordSubmit} error={error} />
+      )}
     </div>
   );
 }

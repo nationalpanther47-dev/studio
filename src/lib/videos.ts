@@ -12,6 +12,7 @@ export type Video = {
   videoUrl: string;
   subtitles: Subtitle[];
   dataAiHint: string;
+  password?: string;
 };
 
 export const videos: Video[] = [
@@ -50,12 +51,13 @@ export const videos: Video[] = [
   },
   {
     id: 'for-bigger-escapes',
-    title: 'For Bigger Escapes',
+    title: 'For Bigger Escapes (Protected)',
     description: 'An action-packed escape through a fantastical landscape.',
     thumbnailUrl: 'https://placehold.co/1280x720/1a1a1a/ffffff.png',
     videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4',
     subtitles: [],
     dataAiHint: 'mountain landscape',
+    password: 'bvp',
   },
 ];
 
