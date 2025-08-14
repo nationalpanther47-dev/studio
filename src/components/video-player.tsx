@@ -14,12 +14,14 @@ import {
   Check,
   Sun,
   MonitorUp,
+  Sparkles,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from './ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { Slider } from './ui/slider';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from './ui/dropdown-menu';
+import { GenerateDialog } from './generate-dialog';
 
 type GestureState = {
   type: 'volume' | 'brightness' | null;
@@ -28,6 +30,7 @@ type GestureState = {
 };
 
 const formatTime = (timeInSeconds: number) => {
+  if (isNaN(timeInSeconds)) return '00:00';
   const date = new Date(0);
   date.setSeconds(timeInSeconds);
   const timeString = date.toISOString().substr(11, 8);
@@ -51,6 +54,8 @@ export function VideoPlayer({ video }: { video: Video }) {
   const [selectedSubtitle, setSelectedSubtitle] = useState<string>('off');
   const [brightness, setBrightness] = useState(1);
   const [feedback, setFeedback] = useState<{ type: 'volume' | 'brightness'; value: number } | null>(null);
+  const [isGenerateDialogOpen, setIsGenerateDialogOpen] = useState(false);
+  const [generatedSubtitles, setGeneratedSubtitles] = useState<string | null>(null);
 
   const showControls = useCallback(() => {
     setAreControlsVisible(true);
@@ -84,10 +89,12 @@ export function VideoPlayer({ video }: { video: Video }) {
     }
 
     const handleTimeUpdate = () => {
-      const currentProgress = (videoElement.currentTime / videoElement.duration) * 100;
-      setProgress(currentProgress);
-      setCurrentTime(videoElement.currentTime);
-      localStorage.setItem(`video-progress-${video.id}`, String(videoElement.currentTime));
+      if(videoElement.duration) {
+        const currentProgress = (videoElement.currentTime / videoElement.duration) * 100;
+        setProgress(currentProgress);
+        setCurrentTime(videoElement.currentTime);
+        localStorage.setItem(`video-progress-${video.id}`, String(videoElement.currentTime));
+      }
     };
 
     const handleLoadedMetadata = () => setDuration(videoElement.duration);
@@ -109,21 +116,29 @@ export function VideoPlayer({ video }: { video: Video }) {
       videoElement.removeEventListener('ended', handleEnded);
     };
   }, [video.id]);
+  
+  useEffect(() => {
+    handleSubtitleChange(selectedSubtitle);
+  }, [generatedSubtitles]);
+
 
   useEffect(() => {
     const playerElement = playerRef.current;
     if (!playerElement) return;
     
-    playerElement.addEventListener('mousemove', showControls);
-    playerElement.addEventListener('mouseleave', () => {
+    const handleMouseMove = () => showControls();
+    playerElement.addEventListener('mousemove', handleMouseMove);
+    const handleMouseLeave = () => {
         if (isPlaying) setAreControlsVisible(false);
-    });
+    };
+    playerElement.addEventListener('mouseleave', handleMouseLeave);
     
     const handleFullScreenChange = () => setIsFullScreen(!!document.fullscreenElement);
     document.addEventListener('fullscreenchange', handleFullScreenChange);
     
     return () => {
-        playerElement.removeEventListener('mousemove', showControls);
+        playerElement.removeEventListener('mousemove', handleMouseMove);
+        playerElement.removeEventListener('mouseleave', handleMouseLeave);
         document.removeEventListener('fullscreenchange', handleFullScreenChange);
     };
 }, [isPlaying, showControls]);
@@ -140,11 +155,11 @@ export function VideoPlayer({ video }: { video: Video }) {
     }
   };
 
-  const handleSeek = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleSeek = (value: number[]) => {
     if (videoRef.current) {
-      const newTime = (Number(e.target.value) / 100) * duration;
+      const newTime = (value[0] / 100) * duration;
       videoRef.current.currentTime = newTime;
-      setProgress(Number(e.target.value));
+      setProgress(value[0]);
     }
   };
 
@@ -164,12 +179,9 @@ export function VideoPlayer({ video }: { video: Video }) {
       videoRef.current.muted = newMuted;
       setIsMuted(newMuted);
       if (newMuted) {
-        videoRef.current.volume = 0;
         setVolume(0);
       } else {
-        const lastVolume = parseFloat(localStorage.getItem('video-volume') || '1');
-        videoRef.current.volume = lastVolume;
-        setVolume(lastVolume);
+        setVolume(videoRef.current.volume);
       }
     }
   };
@@ -178,7 +190,9 @@ export function VideoPlayer({ video }: { video: Video }) {
     const player = playerRef.current;
     if (!player) return;
     if (!isFullScreen) {
-      player.requestFullscreen();
+      player.requestFullscreen().catch(err => {
+        console.error(`Error attempting to enable full-screen mode: ${err.message} (${err.name})`);
+      });
     } else {
       document.exitFullscreen();
     }
@@ -187,9 +201,21 @@ export function VideoPlayer({ video }: { video: Video }) {
   const handleSubtitleChange = (lang: string) => {
     const videoEl = videoRef.current;
     if (!videoEl) return;
+    
+    // Disable all tracks first
     for (let i = 0; i < videoEl.textTracks.length; i++) {
-      const track = videoEl.textTracks[i];
-      track.mode = track.language === lang ? 'showing' : 'hidden';
+        videoEl.textTracks[i].mode = 'hidden';
+    }
+
+    if (lang !== 'off') {
+        let trackFound = false;
+        for (let i = 0; i < videoEl.textTracks.length; i++) {
+            const track = videoEl.textTracks[i];
+            if (track.label === lang || track.srclang === lang) {
+                track.mode = 'showing';
+                trackFound = true;
+            }
+        }
     }
     setSelectedSubtitle(lang);
   };
@@ -232,12 +258,24 @@ export function VideoPlayer({ video }: { video: Video }) {
     gestureStateRef.current = { type: null, startY: 0, startValue: 0 };
   };
 
+  const onSubtitlesGenerated = (url: string) => {
+    setGeneratedSubtitles(url);
+    handleSubtitleChange('Generated'); 
+  };
+  
+  const onAudioGenerated = (url: string) => {
+    // Logic to handle generated audio
+    // For example, creating a new audio source and playing it in sync
+    console.log("Generated audio URL:", url);
+  };
+
+
   const VolumeIcon = isMuted || volume === 0 ? VolumeX : volume < 0.5 ? Volume1 : Volume2;
 
   return (
     <div
       ref={playerRef}
-      className="w-full h-full bg-black flex items-center justify-center group relative"
+      className="w-full h-full bg-black flex items-center justify-center group/player relative"
       onClick={showControls}
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
@@ -255,6 +293,9 @@ export function VideoPlayer({ video }: { video: Video }) {
         {video.subtitles.map((sub) => (
           <track key={sub.srclang} kind="subtitles" srcLang={sub.srclang} src={sub.src} label={sub.label} />
         ))}
+        {generatedSubtitles && (
+            <track kind="subtitles" srcLang="gen" src={generatedSubtitles} label="Generated" default/>
+        )}
       </video>
 
       {feedback && (
@@ -271,28 +312,31 @@ export function VideoPlayer({ video }: { video: Video }) {
           'absolute inset-0 transition-opacity duration-300 flex items-center justify-center pointer-events-none',
           areControlsVisible ? 'opacity-100' : 'opacity-0'
         )}
-        onClick={togglePlayPause}
       >
-        {!isPlaying && <Play className="w-24 h-24 text-white/80 bg-black/40 rounded-full p-4" />}
+         {!isPlaying && (
+            <button onClick={togglePlayPause} className='pointer-events-auto'>
+                <Play className="w-24 h-24 text-white/80 bg-black/40 rounded-full p-4" />
+            </button>
+        )}
       </div>
 
       <div
         className={cn(
           'absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black/70 to-transparent transition-opacity duration-300',
-          areControlsVisible ? 'opacity-100' : 'opacity-0'
+          'group-hover/player:opacity-100',
+           areControlsVisible ? 'opacity-100' : 'opacity-0'
         )}
       >
-        <div className="flex items-center gap-2">
-          <span className="text-white text-sm font-mono">{formatTime(currentTime)}</span>
-          <input
-            type="range"
-            min="0"
-            max="100"
-            value={progress}
-            onChange={handleSeek}
-            className="w-full h-1 bg-white/20 rounded-lg appearance-none cursor-pointer accent-accent"
+        <div className="flex items-center gap-4">
+          <span className="text-white text-sm font-mono w-14 text-center">{formatTime(currentTime)}</span>
+          <Slider
+            min={0}
+            max={100}
+            value={[progress]}
+            onValueChange={handleSeek}
+            className="w-full"
           />
-          <span className="text-white text-sm font-mono">{formatTime(duration)}</span>
+          <span className="text-white text-sm font-mono w-14 text-center">{formatTime(duration)}</span>
         </div>
         <div className="flex justify-between items-center mt-2">
           <div className="flex items-center gap-2">
@@ -307,7 +351,7 @@ export function VideoPlayer({ video }: { video: Video }) {
               </PopoverTrigger>
               <PopoverContent className="w-20 bg-background/80 backdrop-blur-sm border-primary/20">
                 <Slider
-                  defaultValue={[volume]}
+                  value={[volume]}
                   max={1}
                   step={0.05}
                   onValueChange={handleVolumeChange}
@@ -318,22 +362,30 @@ export function VideoPlayer({ video }: { video: Video }) {
             </Popover>
           </div>
           <div className="flex items-center gap-2">
-            {video.subtitles.length > 0 && (
+             <Button variant="ghost" size="icon" onClick={() => setIsGenerateDialogOpen(true)}>
+                <Sparkles className="text-accent" />
+            </Button>
+            {(video.subtitles.length > 0 || generatedSubtitles) && (
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                         <Button variant="ghost" size="icon">
                             <Settings className="text-accent"/>
                         </Button>
                     </DropdownMenuTrigger>
-                    <DropdownMenuContent className="bg-background/80 backdrop-blur-sm border-primary/20">
+                    <DropdownMenuContent className="bg-background/80 backdrop-blur-sm border-primary/20 text-white">
                         <DropdownMenuItem onSelect={() => handleSubtitleChange('off')}>
-                            <span className="w-4">{selectedSubtitle === 'off' && <Check size={16} />}</span> Off
+                            <span className="w-6">{selectedSubtitle === 'off' && <Check size={16} />}</span> Off
                         </DropdownMenuItem>
                         {video.subtitles.map((sub) => (
-                        <DropdownMenuItem key={sub.srclang} onSelect={() => handleSubtitleChange(sub.srclang)}>
-                            <span className="w-4">{selectedSubtitle === sub.srclang && <Check size={16} />}</span> {sub.label}
+                        <DropdownMenuItem key={sub.srclang} onSelect={() => handleSubtitleChange(sub.label)}>
+                            <span className="w-6">{selectedSubtitle === sub.label && <Check size={16} />}</span> {sub.label}
                         </DropdownMenuItem>
                         ))}
+                        {generatedSubtitles && (
+                             <DropdownMenuItem onSelect={() => handleSubtitleChange('Generated')}>
+                                <span className="w-6">{selectedSubtitle === 'Generated' && <Check size={16} />}</span> Generated
+                            </DropdownMenuItem>
+                        )}
                     </DropdownMenuContent>
                 </DropdownMenu>
             )}
@@ -343,6 +395,13 @@ export function VideoPlayer({ video }: { video: Video }) {
           </div>
         </div>
       </div>
+      <GenerateDialog 
+        isOpen={isGenerateDialogOpen}
+        onClose={() => setIsGenerateDialogOpen(false)}
+        videoUrl={video.videoUrl}
+        onSubtitlesGenerated={onSubtitlesGenerated}
+        onAudioGenerated={onAudioGenerated}
+      />
     </div>
   );
 }

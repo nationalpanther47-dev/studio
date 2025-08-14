@@ -25,8 +25,12 @@ export default function PlayerPage({ params }: PlayerPageProps) {
   useEffect(() => {
     // This logic runs on the client, so we don't expose password in the initial server render
     const videoData = getVideoById(params.id);
+    if (!videoData) {
+      notFound();
+      return;
+    }
     setVideo(videoData);
-    if (!videoData?.password) {
+    if (!videoData.password) {
       setIsAuthenticated(true);
     }
   }, [params.id]);
