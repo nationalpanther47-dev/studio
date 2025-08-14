@@ -1,8 +1,11 @@
+
 export type Subtitle = {
   srclang: string;
   label: string;
   src: string;
 };
+
+export type LockType = 'face' | 'pin' | 'pattern';
 
 export type Video = {
   id: string;
@@ -12,7 +15,12 @@ export type Video = {
   videoUrl: string;
   subtitles: Subtitle[];
   dataAiHint: string;
-  password?: string;
+  lock?: {
+    order: LockType[];
+    pin?: string;
+    pattern?: number[];
+    // Face data would be stored securely on a server in a real app
+  }
 };
 
 export const videos: Video[] = [
@@ -51,14 +59,31 @@ export const videos: Video[] = [
   },
   {
     id: 'for-bigger-escapes',
-    title: 'For Bigger Escapes (Protected)',
+    title: 'For Bigger Escapes (PIN)',
     description: 'An action-packed escape through a fantastical landscape.',
     thumbnailUrl: 'https://placehold.co/1280x720/1a1a1a/ffffff.png',
     videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4',
     subtitles: [],
     dataAiHint: 'mountain landscape',
-    password: 'bvp',
+    lock: {
+      order: ['pin'],
+      pin: 'bvp'
+    }
   },
+  {
+    id: 'sintel-trailer',
+    title: 'Sintel Trailer (3-Layer Lock)',
+    description: 'The epic trailer for the open-source animated film, Sintel.',
+    thumbnailUrl: 'https://placehold.co/1280x720/1a1a1a/ffffff.png',
+    videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4',
+    subtitles: [],
+    dataAiHint: 'fantasy dragon',
+    lock: {
+      order: ['face', 'pin', 'pattern'],
+      pin: '1234',
+      pattern: [1, 2, 3, 6, 9] // A simple 'L' shape
+    }
+  }
 ];
 
 export const getVideoById = (id: string) => {

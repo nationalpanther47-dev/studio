@@ -11,9 +11,11 @@ import { Alert, AlertDescription, AlertTitle } from './ui/alert';
 type PasswordPromptProps = {
   onSubmit: (password: string) => void;
   error?: string;
+  title?: string;
+  description?: string;
 };
 
-export function PasswordPrompt({ onSubmit, error }: PasswordPromptProps) {
+export function PasswordPrompt({ onSubmit, error, title, description }: PasswordPromptProps) {
   const [password, setPassword] = useState('');
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -29,26 +31,26 @@ export function PasswordPrompt({ onSubmit, error }: PasswordPromptProps) {
             <div className="mx-auto bg-primary/10 p-3 rounded-full w-fit mb-2">
                 <LockKeyhole className="w-8 h-8 text-primary" />
             </div>
-            <CardTitle className="text-2xl">Video Locked</CardTitle>
+            <CardTitle className="text-2xl">{title || 'Video Locked'}</CardTitle>
             <CardDescription>
-              Please enter the password to watch this video.
+              {description || 'Please enter the password to watch this video.'}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
              {error && (
                 <Alert variant="destructive">
-                    <AlertTitle>Incorrect Password</AlertTitle>
+                    <AlertTitle>Authentication Failed</AlertTitle>
                     <AlertDescription>{error}</AlertDescription>
                 </Alert>
             )}
             <Input
               id="password"
               type="password"
-              placeholder="Password"
+              placeholder="Enter PIN"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
-              className="text-center"
+              className="text-center tracking-widest text-xl"
             />
           </CardContent>
           <CardFooter>
